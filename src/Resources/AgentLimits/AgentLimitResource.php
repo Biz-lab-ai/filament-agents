@@ -16,9 +16,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Packstub\Agents\Facades\Agents;
 use Packstub\Agents\Models\AgentLimit;
 use Packstub\Agents\Support\AgentLimits;
+use Packstub\FilamentAgents\AgentsPlugin;
 use Packstub\FilamentAgents\Resources\AgentLimits\Pages\ManageAgentLimits;
 
 /**
@@ -54,7 +54,7 @@ class AgentLimitResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Agents::canManageLimits();
+        return AgentsPlugin::current()?->canManageLimits() ?? false;
     }
 
     public static function canCreate(): bool
@@ -149,6 +149,8 @@ class AgentLimitResource extends Resource
                         ->visible(fn ($get) => $get('scope') !== 'user'),
                     $number('user_tokens_per_day', __('Tokens per day, per user'), __('Resets at midnight; counted inside each workspace.')),
                     $number('user_tokens_per_month', __('Tokens per month, per user'), __('Counted inside each workspace.')),
+                    $number('dictation_minutes_per_month', __('Voice minutes per month'), '')
+                        ->visible(fn ($get) => $get('scope') !== 'user'),
                     $number('prompt_max_chars', __('Max question length'), __('Characters.')),
                     TextInput::make('note')->label(__('Note'))->maxLength(255)->placeholder(__('Why this override exists')),
                 ]),
@@ -174,6 +176,7 @@ class AgentLimitResource extends Resource
                 TextColumn::make('turns_per_day')->label(__('Answers / day'))->formatStateUsing($fmt)->placeholder('—'),
                 TextColumn::make('tokens_per_day')->label(__('Tokens / day'))->formatStateUsing($fmt)->placeholder('—'),
                 TextColumn::make('tokens_per_month')->label(__('Tokens / month'))->formatStateUsing($fmt)->placeholder('—'),
+                TextColumn::make('dictation_minutes_per_month')->label(__('Voice minutes / month'))->formatStateUsing($fmt)->placeholder(__('inherit')),
                 // The per-user detail fits a laptop screen only when toggled in.
                 TextColumn::make('turns_per_minute')->label(__('/ min'))->formatStateUsing($fmt)->placeholder('—')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('user_tokens_per_day')->label(__('User tokens / day'))->formatStateUsing($fmt)->placeholder('—')->toggleable(isToggledHiddenByDefault: true),

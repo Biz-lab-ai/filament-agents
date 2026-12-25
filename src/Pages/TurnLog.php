@@ -15,12 +15,12 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
-use Packstub\Agents\Facades\Agents;
 use Packstub\Agents\Models\AgentLimit;
 use Packstub\Agents\Models\AgentMessageFeedback;
 use Packstub\Agents\Models\AgentTurn;
 use Packstub\Agents\Support\AgentPricing;
 use Packstub\Agents\Support\TypedDecisions;
+use Packstub\FilamentAgents\AgentsPlugin;
 use Packstub\FilamentAgents\Widgets\TurnsChart;
 use Packstub\FilamentAgents\Widgets\TurnStats;
 
@@ -47,7 +47,7 @@ class TurnLog extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Agents::canManageLimits();
+        return AgentsPlugin::current()?->canManageLimits() ?? false;
     }
 
     public static function getNavigationLabel(): string

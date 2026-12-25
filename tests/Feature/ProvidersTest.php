@@ -3,6 +3,7 @@
 use Filament\Facades\Filament;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Laravel\Ai\AiManager;
 use Packstub\Agents\Ai\WorkspaceCredentials;
 use Packstub\Agents\Facades\Agents;
 use Packstub\Agents\Support\AgentModels;
@@ -54,7 +55,7 @@ it('resolves the failover list to the same picker key on each provider that has 
     Filament::setTenant($this->user(), isQuiet: true);
     Agents::credentialsUsing(fn () => new WorkspaceCredentials('anthropic', 'ws-key'));
     expect(AgentModels::failover())->toBe([])
-        ->and(AgentModels::resolve('deep')['providers'])->toBe(['anthropic' => 'test-claude-deep']);
+        ->and(AgentModels::resolve('deep')['providers'])->toBe(['anthropic-workspace' => 'test-claude-deep']);
 
     expect(AgentModels::providerLabel('openai'))->toBe('OpenAI')
         ->and(AgentModels::providerLabel('xai'))->toBe('xAI')
@@ -131,9 +132,10 @@ it('shows a workspace on its own key only the entries of its provider', function
         ->and(AgentModels::options())->toBe(['auto' => 'Auto', 'fast' => 'Fast', 'deep' => 'Deep', 'pro' => 'Pro'])
         ->and(AgentModels::groups())->toHaveCount(1)
         ->and(AgentModels::current())->toBe('pro')
-        ->and(AgentModels::resolve('pro'))->toBe(['provider' => 'gemini', 'model' => 'test-gemini-pro', 'effort' => 'high', 'providers' => ['gemini' => 'test-gemini-pro']])
-        ->and(AgentModels::resolve('opus')['provider'])->toBe('gemini')
-        ->and(config('ai.providers.gemini.key'))->toBe('ws-key')
+        ->and(AgentModels::resolve('pro'))->toBe(['provider' => 'gemini-workspace', 'model' => 'test-gemini-pro', 'effort' => 'high', 'providers' => ['gemini-workspace' => 'test-gemini-pro']])
+        ->and(AgentModels::resolve('opus')['provider'])->toBe('gemini-workspace')
+        ->and(app(AiManager::class)->textProvider('gemini-workspace')->providerCredentials()['key'])->toBe('ws-key')
+        ->and(config('ai.providers.gemini.key'))->toBe('g-key')
         ->and(config('ai.providers.anthropic.key'))->toBe('a-key');
 
     // A workspace on its own key for a provider without a platform key: its own entries, and the chat is on.

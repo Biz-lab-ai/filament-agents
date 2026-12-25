@@ -13,6 +13,7 @@ use Laravel\Ai\PendingStep;
 use Laravel\Ai\Responses\Data\ToolResult;
 use Packstub\Agents\Ai\Middleware\AttachContext;
 use Packstub\Agents\Ai\Middleware\EnforceBudget;
+use Packstub\Agents\Ai\Middleware\ProviderAllowedTools;
 use Packstub\Agents\Exceptions\TurnRefused;
 use Packstub\Agents\Facades\Agents;
 use Packstub\Agents\Jobs\RunAgentTurn;
@@ -45,10 +46,11 @@ it('runs the app middleware on every turn: the prompt on the way in, the answer 
     config(['packstub-agents.middleware' => [RecordsTurns::class]]);
     RecordsTurns::$suffix = 'Answer in one line.';
 
-    expect(Agents::agent()->middleware())->toHaveCount(3)
+    expect(Agents::agent()->middleware())->toHaveCount(4)
         ->and(Agents::agent()->middleware()[0])->toBeInstanceOf(EnforceBudget::class)
         ->and(Agents::agent()->middleware()[1])->toBeInstanceOf(RecordsTurns::class)
-        ->and(Agents::agent()->middleware()[2])->toBeInstanceOf(AttachContext::class);
+        ->and(Agents::agent()->middleware()[2])->toBeInstanceOf(ProviderAllowedTools::class)
+        ->and(Agents::agent()->middleware()[3])->toBeInstanceOf(AttachContext::class);
 
     [$turn, $job] = queuedTurn('How many widgets are live?');
 

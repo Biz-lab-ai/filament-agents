@@ -132,7 +132,7 @@ class AgentAccess extends Page implements HasTable
                 ->modalHeading(__('Create an agent access token'))
                 ->modalDescription(__('The token acts as you, in this workspace, within your role. Narrow it to what the agent needs.'))
                 ->schema([
-                    TextInput::make('label')->label(__('Label'))->placeholder('Claude Code on my laptop')->required()->maxLength(60),
+                    TextInput::make('label')->label(__('Label'))->placeholder(__('Claude Code on my laptop'))->required()->maxLength(60),
                     CheckboxList::make('abilities')->label(__('Allowed to'))
                         ->options(['read' => __('Read: look things up, reports'), 'write' => __('Write: change data through the tools (still limited by your role)')])
                         ->default(['read'])->required()->live(),

@@ -47,7 +47,7 @@ beforeEach(function () {
 function proposedRename(object $user, object $widget, string $name, array $more = []): string
 {
     $conversation = Conversation::query()->create(['id' => (string) Str::uuid(), 'participant_type' => $user->getMorphClass(), 'participant_id' => $user->id, 'title' => 'Rename']);
-    $row = ['conversation_id' => $conversation->id, 'participant_type' => $user->getMorphClass(), 'participant_id' => $user->id, 'agent' => WidgetAgent::class, 'attachments' => [], 'meta' => [], 'usage' => []];
+    $row = ['conversation_id' => $conversation->id, 'participant_type' => $user->getMorphClass(), 'participant_id' => $user->id, 'agent' => WidgetAgent::class, 'attachments' => [], 'meta' => ['provider' => 'anthropic'], 'usage' => []];
     ConversationMessage::query()->create(legacyRow($row + ['id' => (string) Str::uuid7(), 'role' => 'user', 'content' => 'Rename Alpha.', 'tool_calls' => [], 'tool_results' => [], 'created_at' => now()->subMinute()]));
     ConversationMessage::query()->create(legacyRow($row + ['id' => (string) Str::uuid7(), 'role' => 'assistant', 'content' => '', 'tool_calls' => [
         ['id' => 'c1', 'name' => 'rename-widget', 'arguments' => ['id' => $widget->id, 'name' => $name, ...$more]],

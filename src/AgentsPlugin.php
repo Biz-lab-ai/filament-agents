@@ -19,11 +19,13 @@ use Packstub\Agents\Contracts\AgentResource;
 use Packstub\FilamentAgents\Livewire\AgentTable;
 use Packstub\FilamentAgents\Mcp\Tools\ShowTable;
 use Packstub\FilamentAgents\Pages\AgentAccess;
+use Packstub\FilamentAgents\Pages\AgentChain;
 use Packstub\FilamentAgents\Pages\Chat;
 use Packstub\FilamentAgents\Pages\Chats;
 use Packstub\FilamentAgents\Pages\ResourceTable;
 use Packstub\FilamentAgents\Pages\TurnLog;
 use Packstub\FilamentAgents\Resources\AgentLimits\AgentLimitResource;
+use Packstub\FilamentAgents\Resources\AgentProviders\AgentProviderResource;
 
 /**
  * Registers the assistant in a panel:
@@ -83,8 +85,13 @@ class AgentsPlugin implements Plugin
 
     protected ?Closure $limitsAuthorize = null;
 
+    protected bool $catalog = false;
+
     /** The AI turns page; null = shown wherever the limits resource is. */
     protected ?bool $turnLog = null;
+
+    /** The microphone of the chat's composer; null = packstub-agents.dictation.enabled as configured. */
+    protected ?bool $dictation = null;
 
     /** @var list<string> */
     protected array $askButtonHiddenOn = [];
@@ -307,6 +314,26 @@ class AgentsPlugin implements Plugin
         return $this;
     }
 
+    /** The provider and chain catalog screens; they are registered by their own blocks, this is only the switch. */
+    public function catalog(bool $enabled = true): static
+    {
+        $this->catalog = $enabled;
+
+        return $this;
+    }
+
+    /** May the current user edit the operator's AI limits? Without a rule: any signed-in user. */
+    public function canManageLimits(): bool
+    {
+        return $this->limitsAuthorize ? (bool) app()->call($this->limitsAuthorize) : auth()->check();
+    }
+
+    /** May the current user manage the catalog? Fails closed: no rule, no access. */
+    public function canManageCatalog(): bool
+    {
+        return $this->limitsAuthorize !== null && (bool) app()->call($this->limitsAuthorize);
+    }
+
     /**
      * The operator's AI limits resource; $authorize decides who may edit it (default: any user of the panel).
      * On a panel with tenancy it is the current workspace's row alone, so a member cannot reach another's.
@@ -328,6 +355,14 @@ class AgentsPlugin implements Plugin
     public function turnLog(bool $enabled = true): static
     {
         $this->turnLog = $enabled;
+
+        return $this;
+    }
+
+    /** The microphone of the chat's composer; sets packstub-agents.dictation.enabled (the route answers 404 while off). */
+    public function dictation(bool $enabled = true): static
+    {
+        $this->dictation = $enabled;
 
         return $this;
     }
@@ -518,6 +553,10 @@ class AgentsPlugin implements Plugin
             config()->set('packstub-agents.chat.driver', $this->chatDriver);
         }
 
+        if ($this->dictation !== null) {
+            config()->set('packstub-agents.dictation.enabled', $this->dictation);
+        }
+
         foreach ($this->history as $key => $value) {
             config()->set("packstub-agents.history.{$key}", $value);
         }
@@ -553,10 +592,6 @@ class AgentsPlugin implements Plugin
 
         if ($this->credentials) {
             $manager->credentialsUsing($this->credentials);
-        }
-
-        if ($this->limitsAuthorize) {
-            $manager->limitsAuthorizeUsing($this->limitsAuthorize);
         }
 
         // Only the panel that shows the page decides its ability and group; an operator panel that switches the page
@@ -604,12 +639,20 @@ class AgentsPlugin implements Plugin
             $pages[] = TurnLog::class;
         }
 
+        if ($this->catalog) {
+            $pages[] = AgentChain::class;
+        }
+
         if ($pages !== []) {
             $panel->pages($pages);
         }
 
         if ($this->limits) {
             $panel->resources([AgentLimitResource::class]);
+        }
+
+        if ($this->catalog) {
+            $panel->resources([AgentProviderResource::class]);
         }
     }
 
