@@ -237,14 +237,16 @@ it('opens the chat as a slide-over from the Ask button and the shortcut, and emb
         ->toContain('fi-agent-drawer')
         ->toContain('x-on:open-agent-drawer.window')
         ->toContain('embedded=1')
+        ->toContain('x-on:load="guard($el)"')
         // One way to the full page, in the slide-over's head: it opens the chat on screen, read from the frame.
         ->toContain('window.location.href = page()')->toContain('[data-agents-chat] [data-page]');
 
     // The chat page itself has no drawer, and embedded it has no sidebar.
     $full = get(Chat::getUrl())->assertOk()->content();
-    expect($full)->not->toContain('fi-agent-drawer')->toContain('fi-sidebar');
+    expect($full)->not->toContain('fi-agent-drawer')->toContain('fi-sidebar')->not->toContain('window.top.location.assign(link.href)');
     $embedded = get(Chat::getUrl(['embedded' => 1, 'context' => 'widgets/'.$alpha->id]))->assertOk()->content();
     expect($embedded)->not->toContain('fi-sidebar')->toContain('fi-chat-embedded')
+        ->toContain('window.top.location.assign(event.detail.url)')->toContain('window.top.location.assign(link.href)') // links leave the frame: they open in the window around it
         ->not->toContain(__('Open full page')) // the slide-over's head has the button
         ->toContain('data-page="'.e(Chat::getUrl(['context' => 'widgets/'.$alpha->id])).'"')
         ->toContain('fi-chat-about')->toContain('target="_top">Widget Alpha</a>'); // the record links over the frame, not inside it

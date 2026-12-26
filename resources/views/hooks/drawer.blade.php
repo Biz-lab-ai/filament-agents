@@ -26,6 +26,14 @@
                 try { url = document.querySelector('.fi-agent-drawer-frame')?.contentDocument?.querySelector('[data-agents-chat] [data-page]')?.dataset.page } catch {}
                 return url || this.src.replace(/([?&])embedded=1&?/, '$1').replace(/[?&]$/, '')
             },
+            // A page that is not the embedded chat (a row action that redirects, a sign-in page) belongs in the window, not in the frame.
+            guard(frame) {
+                let url = null
+                try { url = new URL(frame.contentWindow.location.href) } catch {}
+                if (! url || ! url.protocol.startsWith('http') || url.searchParams.has('embedded')) return
+                this.hide()
+                window.location.assign(url.href)
+            },
             hide() {
                 this.open = false
                 document.body.style.overflow = ''
@@ -56,7 +64,7 @@
                         </span>
                     </div>
                     <template x-if="open">
-                        <iframe class="fi-agent-drawer-frame" x-bind:src="src" title="{{ Agents::name() }}"></iframe>
+                        <iframe class="fi-agent-drawer-frame" x-bind:src="src" x-on:load="guard($el)" title="{{ Agents::name() }}"></iframe>
                     </template>
                 </div>
             </div>

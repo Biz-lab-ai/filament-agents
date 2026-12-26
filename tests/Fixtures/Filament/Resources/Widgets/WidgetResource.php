@@ -19,6 +19,7 @@ use Packstub\Agents\Filters\Filter;
 use Packstub\FilamentAgents\Tests\Fixtures\Abilities;
 use Packstub\FilamentAgents\Tests\Fixtures\Filament\Resources\Widgets\Pages\EditWidget;
 use Packstub\FilamentAgents\Tests\Fixtures\Filament\Resources\Widgets\Pages\ListWidgets;
+use Packstub\FilamentAgents\Tests\Fixtures\Filament\Resources\Widgets\Pages\ViewWidget;
 use Packstub\FilamentAgents\Tests\Fixtures\Models\Widget;
 use Packstub\FilamentAgents\Tests\Fixtures\Models\WidgetStatus;
 
@@ -32,6 +33,9 @@ class WidgetResource extends Resource implements AgentResource
 
     /** A test turns this on to make the resource a manage page: no view or edit page, View and Edit are modals. */
     public static bool $modals = false;
+
+    /** A test turns this on to give the resource a view page (and registers its route). */
+    public static bool $viewPage = false;
 
     public static function canViewAny(): bool
     {
@@ -68,6 +72,7 @@ class WidgetResource extends Resource implements AgentResource
     {
         return [
             'index' => ListWidgets::route('/'),
+            ...(static::$viewPage ? ['view' => ViewWidget::route('/{record}')] : []),
             ...(static::$modals ? [] : ['edit' => EditWidget::route('/{record}/edit')]),
         ];
     }

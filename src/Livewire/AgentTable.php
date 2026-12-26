@@ -2,6 +2,7 @@
 
 namespace Packstub\FilamentAgents\Livewire;
 
+use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\EditAction;
@@ -9,6 +10,7 @@ use Filament\Actions\ViewAction;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
@@ -25,8 +27,8 @@ use Packstub\FilamentAgents\Pages\ResourceTable;
  * A resource's table for a show-table answer. It IS the resource's table() —
  * same columns, formatting, sorting and row actions, so every role gate the
  * resource declares applies here too — with the agent's filters as the base
- * query. Rows link to the resource's view/edit page like they do on the list
- * page.
+ * query. In an answer a row opens the record in a modal over the chat; on the
+ * full table it links to the resource's view/edit page like the list page does.
  *
  * In an answer it is compact: one header (the caption and the row count), the
  * rows shown whole up to a cap, no search box, filter button, bulk actions
@@ -82,16 +84,34 @@ class AgentTable extends Component implements HasActions, HasSchemas, HasTable
         $page = $resource::hasPage('view') ? 'view' : ($resource::hasPage('edit') ? 'edit' : null);
         $url = $page ? fn (Model $record) => $resource::getUrl($page, ['record' => $record]) : null;
 
+        // An answer shows the record itself, never the panel's page around it: View and the row open a modal over the
+        // chat. The full table is a page of the panel, so there they go to the resource's own page.
+        $viewsInModal = ! $this->full || ! $resource::hasPage('view');
+
+        $actions = collect($table->getRecordActions());
+
+        if (! $this->full && $resource::hasPage('view') && ! $actions->contains(fn ($action): bool => $action instanceof ViewAction)) {
+            $actions->prepend(ViewAction::make());
+        }
+
         // Outside the resource's own list page View/Edit do not know where to go; point them (and the row) at the page.
         // A resource without that page (a manage page, where both are modals) gets the modal here: the resource's form
         // and infolist fill it, which the list page would otherwise supply, and the resource's policy decides.
-        $actions = collect($table->getRecordActions())->map(function ($action) use ($resource) {
+        $actions = $actions->map(function ($action) use ($resource, $viewsInModal) {
             if ($action instanceof ViewAction) {
-                return $resource::hasPage('view')
-                    ? $action->url(fn (Model $record) => $resource::getUrl('view', ['record' => $record]))
-                    : $action
+                return $viewsInModal
+                    ? $action
+                        ->url(null)
                         ->schema(fn (Schema $schema): Schema => $resource::infolist($resource::form($schema->hasCustomColumns() ? $schema : $schema->columns(2))))
-                        ->authorize(fn (Model $record) => $resource::getViewAuthorizationResponse($record));
+                        ->authorize(fn (Model $record) => $resource::getViewAuthorizationResponse($record))
+                        ->extraModalFooterActions($resource::hasPage('view') ? [
+                            Action::make('openPage')
+                                ->label(__('Open full page'))
+                                ->icon(Heroicon::ArrowTopRightOnSquare)
+                                ->color('gray')
+                                ->url(fn (Model $record) => $resource::getUrl('view', ['record' => $record])),
+                        ] : [])
+                    : $action->url(fn (Model $record) => $resource::getUrl('view', ['record' => $record]));
             }
             if ($action instanceof EditAction) {
                 return $resource::hasPage('edit')
@@ -106,7 +126,9 @@ class AgentTable extends Component implements HasActions, HasSchemas, HasTable
 
         $table->recordActions($actions);
 
-        if ($url) {
+        if (! $this->full && $resource::hasPage('view')) {
+            $table->recordUrl(null)->recordAction(ViewAction::getDefaultName());
+        } elseif ($url) {
             $table->recordUrl($url);
         }
 

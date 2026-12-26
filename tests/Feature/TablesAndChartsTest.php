@@ -1,6 +1,7 @@
 <?php
 
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
@@ -336,6 +337,39 @@ it('opens View and Edit as modals with the resource\'s form when the resource ha
         livewire(AgentTable::class, ['resource' => 'widgets'])->loadTable()->assertTableActionHidden('view', $alpha);
     } finally {
         WidgetResource::$modals = false;
+        Abilities::$hiddenWidgets = [];
+    }
+});
+
+it('opens a record of an answer in a modal over the chat, and on the full table goes to its page', function () {
+    actingAs($this->user());
+    [$alpha, $beta] = $this->widgets();
+    WidgetResource::$viewPage = true;
+    Route::get('/admin/widgets/{record}', fn () => '')->name(WidgetResource::getRouteBaseName().'.view');
+    Route::getRoutes()->refreshNameLookups();
+    $page = WidgetResource::getUrl('view', ['record' => $alpha]);
+
+    try {
+        // The compact table: no row leaves the chat; the modal shows the record and links to its page.
+        $table = livewire(AgentTable::class, ['resource' => 'widgets'])->loadTable();
+        expect($table->instance()->getTable()->getRecordUrl($alpha))->toBeNull()
+            ->and($table->instance()->getTable()->getRecordAction($alpha))->toBe('view');
+        $table->assertDontSeeHtml('href="'.$page.'"')
+            ->mountTableAction('view', $alpha)
+            ->assertSchemaStateSet(['name' => 'Alpha'])
+            ->assertMountedActionModalSee(__('Open full page'))
+            ->assertMountedActionModalSeeHtml('href="'.$page.'"');
+
+        // The resource's own gate still decides.
+        Abilities::$hiddenWidgets = [$beta->getKey()];
+        livewire(AgentTable::class, ['resource' => 'widgets'])->loadTable()->assertTableActionHidden('view', $beta);
+
+        // The full table is a page of the panel.
+        $full = livewire(AgentTable::class, ['resource' => 'widgets', 'full' => true])->loadTable();
+        expect($full->instance()->getTable()->getRecordUrl($alpha))->toBe($page);
+        $full->assertSeeHtml('href="'.$page.'"');
+    } finally {
+        WidgetResource::$viewPage = false;
         Abilities::$hiddenWidgets = [];
     }
 });

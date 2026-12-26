@@ -2,6 +2,10 @@
 
 All notable changes to `packstub/filament-agents` are documented here.
 
+## Unreleased (Biz AI fork)
+
+- The slide-over shows the chat and nothing else: a row of a table in an answer opens the record in a modal, with a link to its full page, and every link out of the chat opens in the window around the slide-over instead of inside it
+
 ## 1.21.0 — 2026-11-25
 
 Correct a proposed change on the approval card before approving it.

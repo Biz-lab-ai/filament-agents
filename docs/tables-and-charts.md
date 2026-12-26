@@ -78,6 +78,8 @@ Add `Packstub\FilamentAgents\Mcp\Tools\ShowTable` to the tool list. Its descript
 
 When the model calls it, the tool checks `canViewAny()` on the resource, normalizes the filters, counts the rows and returns the total plus a note telling the model that a table is rendered under the answer. The chat then embeds the resource's own `table()`, with the resource's query narrowed by the filters as the base query, so the person gets the same columns, formatting, sorting and row actions their role allows on the list page.
 
+A row of that table opens the record in a modal over the chat (the resource's infolist, or its form), with a link to the record's page; a resource with an edit page and no view page links to the edit page. Inside the slide-over every link out of the chat opens in the window around it.
+
 In an answer the table is compact: three pending orders are three rows, not a list page in a chat bubble. One header carries the caption the tool gave and the row count, the column titles are small, and there is no search box, filter button, bulk action or pager. Every row is there up to a cap of 25. A longer result shows its first 25 rows and a link, "Open all 37 in a full table", to a page of the panel (`/agent-table/{resource}`) where the same rows come with the list page's search, filters, pagination (ten a page) and bulk actions, under the caption as its title and a breadcrumb to the resource. The filters travel in the URL in the assistant's vocabulary and are normalized again on the way in, and the table runs the resource's own query, so the page shows nothing the person could not reach from the list page.
 
 ```php
