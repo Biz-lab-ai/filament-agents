@@ -373,3 +373,18 @@ it('opens a record of an answer in a modal over the chat, and on the full table 
         Abilities::$hiddenWidgets = [];
     }
 });
+
+it('sends a row of an answer to the edit page when the resource has no view page', function () {
+    actingAs($this->user());
+    [$alpha] = $this->widgets();
+    $page = WidgetResource::getUrl('edit', ['record' => $alpha]);
+
+    $table = livewire(AgentTable::class, ['resource' => 'widgets'])->loadTable();
+
+    expect($table->instance()->getTable()->getRecordUrl($alpha))->toBe($page);
+    $table->assertSeeHtml('href="'.$page.'"')
+        ->assertTableActionHasUrl('edit', $page, $alpha)
+        ->mountTableAction('view', $alpha)
+        ->assertSchemaStateSet(['name' => 'Alpha'])
+        ->assertMountedActionModalDontSee(__('Open full page'));
+});
